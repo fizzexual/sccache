@@ -523,6 +523,7 @@ msvc_args!(static ARGS: [ArgInfo<ArgData>; _] = [
     msvc_flag!("dynamicdeopt:sync", TooHardFlag), // Dynamic deoptimization is not supported.
     msvc_take_arg!("errorReport:", OsString, Concatenated, PassThroughWithSuffix), // Deprecated.
     msvc_take_arg!("execution-charset:", OsString, Concatenated, PassThroughWithSuffix),
+    msvc_flag!("experimental:c11atomics", PassThrough),
     msvc_flag!("experimental:deterministic", PassThrough),
     msvc_flag!("experimental:external", PassThrough),
     msvc_take_arg!("experimental:log", PathBuf, Concatenated, TooHardPath), // SARIF logging is not supported.
@@ -3111,6 +3112,26 @@ mod test {
                 "foo\\"
             ])
         );
+    }
+
+    #[test]
+    fn test_parse_arguments_experimental_c11atomics() {
+        // `/experimental:c11atomics` is a flag, not an input file, in either spelling.
+        for flag in ["/experimental:c11atomics", "-experimental:c11atomics"] {
+            let args = ovec!["/c", "foo.c", "/Fofoo.obj", flag];
+            let ParsedArguments {
+                input,
+                outputs,
+                common_args,
+                ..
+            } = match parse_arguments(args) {
+                CompilerArguments::Ok(args) => args,
+                o => panic!("Got unexpected parse result for {}: {:?}", flag, o),
+            };
+            assert_eq!(Some("foo.c"), input.to_str());
+            assert_eq!(1, outputs.len());
+            assert_eq!(common_args, ovec![flag]);
+        }
     }
 
     #[test]
